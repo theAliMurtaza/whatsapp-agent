@@ -1,0 +1,6 @@
+sku,title,category,colour,size,price_major,on_hand_qty,fit,material,aliases,low_stock_threshold,is_active
+BLK-CLASSIC-L,Classic Black Oversized T-Shirt,T-Shirts,Black,L,35.00,1,Oversized,100% Organic Cotton (240 GSM),"black oversized tee|schwarzes oversized t-shirt|t-shirt noir oversize",2,true
+BLK-PREMIUM-L,Premium Heavyweight Black Oversized T-Shirt,T-Shirts,Black,L,45.00,0,Oversized,100% Combed Organic Cotton (290 GSM),"premium black oversized tee",2,true
+BLK-STUDIO-L,Studio Edition Black Oversized T-Shirt,T-Shirts,Black,L,65.00,5,Oversized,Japanese Loopback Jersey (310 GSM),"studio black oversized shirt",2,true
+OLV-CARGO-32,Northgate Relaxed Olive Cargo Trousers,Trousers,Olive,32,68.00,7,Relaxed,Heavyweight Cotton Twill,"olive cargo pants|green trousers",2,true
+SND-KNIT-L,Sand Merino Crewneck Jumper,Knitwear,Sand,L,85.00,5,Regular,100% Extra-Fine Merino Wool,"beige sweater|sand pullover|pullover beige",2,true

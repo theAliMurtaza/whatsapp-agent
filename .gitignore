@@ -1,0 +1,33 @@
+# Environment & Secrets
+.env
+.env.local
+.env.production
+*.pem
+*.key
+.demo-credentials.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Node / Next.js
+node_modules/
+apps/web/.next/
+apps/web/out/
+tests/e2e/playwright-report/
+tests/e2e/test-results/
+
+# Local storage volumes (runtime data)
+storage/
+uploads/
+*.log
+.DS_Store
+Thumbs.db

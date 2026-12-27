@@ -1,0 +1,78 @@
+{
+  "name": "CommercePilot AI - Low Stock Alert Notification (Optional)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "commercepilot-low-stock",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-low-stock",
+      "name": "Low Stock Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "alert_subject",
+              "value": "=[CommercePilot] Low Stock Alert: {{ $json.body.sku }} ({{ $json.body.business_slug }})"
+            },
+            {
+              "name": "alert_message",
+              "value": "=SKU {{ $json.body.sku }} has dropped to {{ $json.body.available_qty }} available units (threshold: {{ $json.body.threshold }}). Please replenish inventory in the CommercePilot dashboard."
+            }
+          ]
+        }
+      },
+      "id": "format-alert",
+      "name": "Format Synthetic Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {},
+      "id": "noop-destination",
+      "name": "Replace with Slack / Email / Teams Node",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Low Stock Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Synthetic Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Synthetic Alert": {
+      "main": [
+        [
+          {
+            "node": "Replace with Slack / Email / Teams Node",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "note": "Optional client-managed notification workflow only. Never put checkout or inventory mutations in n8n."
+  }
+}

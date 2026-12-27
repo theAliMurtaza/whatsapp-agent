@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: commercepilot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-commercepilot}
+      POSTGRES_USER: ${POSTGRES_USER:-commercepilot_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-commercepilot_admin_dev}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - commercepilot_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-commercepilot_admin} -d ${POSTGRES_DB:-commercepilot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: commercepilot-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_ADMIN_URL: postgresql+psycopg://${POSTGRES_USER:-commercepilot_admin}:${POSTGRES_PASSWORD:-commercepilot_admin_dev}@postgres:5432/${POSTGRES_DB:-commercepilot}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_APP_USER:-commercepilot_app}:${POSTGRES_APP_PASSWORD:-commercepilot_app_dev}@postgres:5432/${POSTGRES_DB:-commercepilot}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-32-chars-minimum-secret-key}
+      CONFIRMATION_TOKEN_SECRET: ${CONFIRMATION_TOKEN_SECRET:-dev-only-confirmation-hmac-secret-change-me}
+      ENABLE_DEMO_MODE: ${ENABLE_DEMO_MODE:-true}
+      LLM_PROVIDER: ${LLM_PROVIDER:-offline_deterministic}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      WHATSAPP_EXTERNAL_SENDS_ENABLED: ${WHATSAPP_EXTERNAL_SENDS_ENABLED:-false}
+      WHATSAPP_GRAPH_API_VERSION: ${WHATSAPP_GRAPH_API_VERSION:-v25.0}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-dev-whatsapp-verify-token}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-dev-whatsapp-app-secret}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      STORAGE_DIR: /data/storage
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+    ports:
+      - "${API_PORT:-8001}:8000"
+    volumes:
+      - commercepilot_storage:/data/storage
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: commercepilot-worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.modules.worker.runner"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_ADMIN_URL: postgresql+psycopg://${POSTGRES_USER:-commercepilot_admin}:${POSTGRES_PASSWORD:-commercepilot_admin_dev}@postgres:5432/${POSTGRES_DB:-commercepilot}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_APP_USER:-commercepilot_app}:${POSTGRES_APP_PASSWORD:-commercepilot_app_dev}@postgres:5432/${POSTGRES_DB:-commercepilot}
+      SECRET_KEY: ${SECRET_KEY:-dev-only-change-me-32-chars-minimum-secret-key}
+      CONFIRMATION_TOKEN_SECRET: ${CONFIRMATION_TOKEN_SECRET:-dev-only-confirmation-hmac-secret-change-me}
+      ENABLE_DEMO_MODE: ${ENABLE_DEMO_MODE:-true}
+      LLM_PROVIDER: ${LLM_PROVIDER:-offline_deterministic}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      WHATSAPP_EXTERNAL_SENDS_ENABLED: ${WHATSAPP_EXTERNAL_SENDS_ENABLED:-false}
+      WHATSAPP_GRAPH_API_VERSION: ${WHATSAPP_GRAPH_API_VERSION:-v25.0}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-dev-whatsapp-app-secret}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      STORAGE_DIR: /data/storage
+      N8N_LOW_STOCK_WEBHOOK_URL: ${N8N_LOW_STOCK_WEBHOOK_URL:-}
+    volumes:
+      - commercepilot_storage:/data/storage
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8001}
+    container_name: commercepilot-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8001}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+
+volumes:
+  commercepilot_pgdata:
+    name: commercepilot_pgdata
+  commercepilot_storage:
+    name: commercepilot_storage
