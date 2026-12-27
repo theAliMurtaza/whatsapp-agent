@@ -7,10 +7,12 @@ services:
     region: frankfurt
     plan: free
     rootDir: apps/api
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: bash scripts/start_cloud.sh
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
       - key: APP_ENV
         value: development
       - key: ENABLE_DEMO_MODE
